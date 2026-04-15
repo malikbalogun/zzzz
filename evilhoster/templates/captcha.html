@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CAPTCHA</title>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+  />
+  <style>
+    body {
+      min-height: 100vh;
+      background: #f7f9fc;
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+    .rx {
+      background-color: white;
+      border-radius: 12px;
+      top: 77px;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      margin: auto;
+      max-width: 300px;
+      overflow: hidden;
+    }
+    .bo {
+      background: #4a6bdf;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .cu {
+      padding: 20px;
+    }
+    .bg {
+      text-align: center;
+      margin-bottom: 15px;
+      line-height: 1.4;
+      color: #333;
+      font-size: 14px;
+    }
+    .sf {
+      width: 100%;
+      height: 100px;
+      margin: 15px 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .vs {
+      font-size: 60px;
+      transition: transform 0.3s ease;
+      cursor: grab;
+      user-select: none;
+      color: #4a6bdf;
+    }
+    .vs:active {
+      cursor: grabbing;
+    }
+    .jy {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin: 10px 0 15px;
+    }
+    .xb {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #f0f0f0;
+      border: 2px solid #ddd;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .xb:hover {
+      background: #e0e0e0;
+      transform: scale(1.05);
+    }
+    .zu {
+      text-align: center;
+      color: #4caf50;
+      font-weight: 600;
+      margin-top: 15px;
+      font-size: 14px;
+      display: none;
+    }
+    .ja {
+      width: 100%;
+      height: 4px;
+      background: #f0f0f0;
+      border-radius: 2px;
+      margin-top: 10px;
+      overflow: hidden;
+      display: none;
+    }
+    .jb {
+      height: 100%;
+      width: 0%;
+      background: #4caf50;
+      transition: width 0.3s ease;
+    }
+    .ut {
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      margin-top: 8px;
+      display: none;
+    }
+    .ep {
+      text-align: center;
+      font-size: 12px;
+      color: #888;
+      margin-top: 8px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Session ID dynamically inserted by backend -->
+<form method="POST" style="display:none;">
+  <input type="hidden" id="session-id" name="sid" value="SESSION_ID_HERE" />
+</form>
+
+<div class="rx">
+  <div class="bo">CAPTCHA Verification</div>
+  <div class="cu">
+    <p class="bg">Rotate the icon to the upright position</p>
+    <div class="sf">
+      <div class="vs" id="nf"><i class="fas fa-hippo" id="dz"></i></div>
+    </div>
+    <div class="jy">
+      <div class="xb" id="ly" title="Rotate Left"><i class="fas fa-undo"></i></div>
+      <div class="xb" id="fj" title="Rotate Right"><i class="fas fa-redo"></i></div>
+    </div>
+    <p class="ep">Just 2-3 rotations should do it!</p>
+    <div class="ja" id="ls"><div class="jb" id="wp"></div></div>
+    <p class="ut" id="qg">Verifying...</p>
+    <p class="zu" id="qy"><i class="fas fa-check-circle"></i> Verified!</p>
+  </div>
+</div>
+
+<script>
+  const nf = document.getElementById('nf');
+  const dz = document.getElementById('dz');
+  const btnLeft = document.getElementById('ly');
+  const btnRight = document.getElementById('fj');
+  const verifiedMsg = document.getElementById('qy');
+  const progressBarWrapper = document.getElementById('ls');
+  const progressBar = document.getElementById('wp');
+  const verifyingText = document.getElementById('qg');
+  const sid = document.getElementById('session-id').value;
+
+  // Choose a random icon on page load
+  const icons = ['fa-cat', 'fa-dog', 'fa-dove', 'fa-fish', 'fa-hippo'];
+  dz.className = `fas ${icons[Math.floor(Math.random() * icons.length)]}`;
+
+  let currentRotation = 0;
+  let isVerified = false;
+  let verificationTimeout = null;
+
+  // Start with a random initial rotation (45, 90, -45, or -90 degrees)
+  const possibleRotations = [45, 90, -45, -90];
+  currentRotation = possibleRotations[Math.floor(Math.random() * possibleRotations.length)];
+  nf.style.transform = `rotate(${currentRotation}deg)`;
+
+  // Check if icon is upright (within ±10 degrees of 0 modulo 360)
+  function isUpright() {
+    const normalized = ((currentRotation % 360) + 360) % 360; // 0 to 359
+    return normalized <= 10 || normalized >= 350;
+  }
+
+  // Start 3-second verification timer if upright
+  function startVerification() {
+    if (isVerified) return; // Already verified, ignore
+    if (verificationTimeout) return; // Timer already running
+    verifyingText.style.display = 'block';
+    progressBarWrapper.style.display = 'block';
+    let progress = 0;
+    verificationTimeout = setInterval(() => {
+      progress += 5;
+      progressBar.style.width = `${progress}%`;
+      if (progress >= 100) {
+        clearInterval(verificationTimeout);
+        verificationTimeout = null;
+        finishVerification();
+      }
+    }, 150); // 150ms * 20 = 3000ms total
+  }
+
+  // Cancel verification if user moves icon away from upright during countdown
+  function cancelVerification() {
+    if (verificationTimeout) {
+      clearInterval(verificationTimeout);
+      verificationTimeout = null;
+      progressBar.style.width = '0%';
+      progressBarWrapper.style.display = 'none';
+      verifyingText.style.display = 'none';
+    }
+  }
+
+  // Called when verification timer completes
+  function finishVerification() {
+    isVerified = true;
+    verifiedMsg.style.display = 'block';
+    verifyingText.style.display = 'none';
+
+    // Disable dragging but allow button clicks (they will be ignored because isVerified is true)
+    nf.style.pointerEvents = 'none';
+
+    // Smoothly set to exactly upright for UX
+    nf.style.transition = 'transform 0.5s ease';
+    nf.style.transform = 'rotate(0deg) scale(1.2)';
+    setTimeout(() => { nf.style.transform = 'rotate(0deg) scale(1)'; }, 500);
+
+    // Add hidden input to form with sid (safety - ensure form exists)
+    let form = document.querySelector('form');
+    if (!form) {
+      form = document.createElement('form');
+      form.method = 'POST';
+      form.action = '/__captcha';
+      document.body.appendChild(form);
+    } else {
+      form.method = 'POST';
+      form.action = '/__captcha';
+    }
+
+    // ensure sid input exists/updated
+    let sidInput = document.querySelector('input[name="sid"]');
+    if (!sidInput) {
+      sidInput = document.createElement('input');
+      sidInput.type = 'hidden';
+      sidInput.name = 'sid';
+      form.appendChild(sidInput);
+    }
+    sidInput.value = sid;
+
+    // Optional: add a small client-side delay for UX, then submit the form
+    setTimeout(() => {
+      // Submit the POST to /__captcha so server marks session.SolvedCaptcha = true and issues redirect+cookie
+      form.submit();
+    }, 300); // 300ms small delay
+  }
+
+  // Called whenever rotation changes (by drag or button)
+  function onRotationChanged() {
+    if (isVerified) return; // If verified, skip verification logic
+    if (isUpright()) {
+      startVerification();
+    } else {
+      cancelVerification();
+    }
+  }
+
+  // Rotate icon by 'degrees' (can be positive or negative)
+  function rotateIcon(degrees) {
+    if (isVerified) return; // skip rotation after verification
+    currentRotation += degrees;
+    nf.style.transform = `rotate(${currentRotation}deg)`;
+    onRotationChanged();
+  }
+
+  // Drag & touch handling
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+  let startRotation = 0;
+
+  nf.addEventListener('mousedown', (e) => {
+    if (isVerified) return;
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    startRotation = currentRotation;
+    nf.style.cursor = 'grabbing';
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging || isVerified) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    currentRotation = startRotation + (dx + dy) / 2;
+    nf.style.transform = `rotate(${currentRotation}deg)`;
+    onRotationChanged();
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (dragging) {
+      dragging = false;
+      nf.style.cursor = 'grab';
+    }
+  });
+
+  nf.addEventListener('touchstart', (e) => {
+    if (isVerified) return;
+    dragging = true;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startRotation = currentRotation;
+    e.preventDefault();
+  });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!dragging || isVerified) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    currentRotation = startRotation + (dx + dy) / 2;
+    nf.style.transform = `rotate(${currentRotation}deg)`;
+    onRotationChanged();
+    e.preventDefault();
+  });
+
+  document.addEventListener('touchend', () => {
+    dragging = false;
+  });
+
+  // Button clicks for rotation
+  btnLeft.addEventListener('click', () => {
+    rotateIcon(-45);
+  });
+  btnRight.addEventListener('click', () => {
+    rotateIcon(45);
+  });
+</script>
+
+</body>
+</html>

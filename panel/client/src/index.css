@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg:      #0a0b0d;
+    --bg2:     #0f1114;
+    --bg3:     #13161a;
+    --bg4:     #1a1e24;
+    --border:  #1f2530;
+    --border2: #2a3040;
+    --text:    #e2e8f0;
+    --text2:   #8899aa;
+    --text3:   #4a5568;
+    --cyan:    #00e5ff;
+    --green:   #00ff88;
+    --yellow:  #ffd600;
+    --red:     #ff3860;
+    --purple:  #a855f7;
+  }
+
+  * { @apply border-[#1f2530]; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    @apply antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+}
+
+@layer utilities {
+  @keyframes nova-pulse {
+    0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(0,229,255,0.4); }
+    50%     { opacity:0.7; box-shadow: 0 0 0 5px rgba(0,229,255,0); }
+  }
+  @keyframes nova-pulse-green {
+    0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(0,255,136,0.4); }
+    50%     { opacity:0.7; box-shadow: 0 0 0 5px rgba(0,255,136,0); }
+  }
+  @keyframes nova-pulse-red {
+    0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(255,56,96,0.4); }
+    50%     { opacity:0.7; box-shadow: 0 0 0 5px rgba(255,56,96,0); }
+  }
+  @keyframes nova-fade-in {
+    from { opacity:0; transform:translateY(6px); }
+    to   { opacity:1; transform:none; }
+  }
+  @keyframes nova-slide-left {
+    0%   { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+  }
+  @keyframes purple-wave {
+    0%,100% { color: var(--cyan); }
+    50%     { color: var(--green); }
+  }
+  @keyframes gradient-x {
+    0%,100% { background-position: 0% 50%; }
+    50%     { background-position: 100% 50%; }
+  }
+
+  .animate-nova-pulse       { animation: nova-pulse 2s infinite; }
+  .animate-nova-pulse-green { animation: nova-pulse-green 2s infinite; }
+  .animate-nova-pulse-red   { animation: nova-pulse-red 2s infinite; }
+  .animate-nova-fade-in     { animation: nova-fade-in 0.3s ease both; }
+  .animate-slide-left       { animation: nova-slide-left 40s linear infinite; display:inline-block; white-space:nowrap; }
+  .animate-purple-wave      { animation: purple-wave 2s ease infinite; }
+  .animate-gradient-x       { animation: gradient-x 15s ease infinite; background-size:200% 200%; }
+}
